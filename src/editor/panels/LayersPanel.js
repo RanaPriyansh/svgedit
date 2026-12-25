@@ -243,22 +243,12 @@ class LayersPanel {
     this.populateLayers()
   }
 
-  index (el) {
-    if (!el) return -1
-    return Array.from(document.querySelector('#layerlist tbody').children).indexOf(el)
-  }
-
   /**
    *
    * @returns {void}
    */
   mergeLayer () {
-    if (
-      (this.index(document.querySelector('#layerlist tr.layersel')) - 1) ===
-      this.editor.svgCanvas.getCurrentDrawing().getNumLayers() - 1
-    ) {
-      return
-    }
+    if (this.editor.svgCanvas.indexCurrentLayer() < 1) return
     this.editor.svgCanvas.mergeLayer()
     this.updateContextPanel()
     this.populateLayers()

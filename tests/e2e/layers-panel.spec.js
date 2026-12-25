@@ -371,3 +371,24 @@ test('editing inside a link moves only the selected child', async ({ page }) => 
   await expect(page.locator('#link + #outside')).toHaveCount(1)
   await expect(list).toHaveValue('shape')
 })
+
+test('Merge Down leaves the bottom layer alone when it follows defs', async ({ page }) => {
+  await visitAndApproveStorage(page)
+  await setSvgSource(page, `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+    <defs><linearGradient id="paint"><stop stop-color="red"/></linearGradient></defs>
+    <g class="layer"><title>Bottom</title><rect id="box" width="80" height="60" fill="url(#paint)"/></g>
+    <g class="layer"><title>Top</title></g>
+  </svg>`)
+  await page.locator('#sidepanel_handle').first().click()
+  await page.locator('#layerlist td.layername', { hasText: 'Bottom' }).click()
+  await page.locator('#box').click()
+  const state = () => page.evaluate(() => {
+    const canvas = window.svgEditor.svgCanvas
+    return [canvas.getSelectedElements()[0]?.id, canvas.undoMgr.getUndoStackSize(), canvas.getSvgString()]
+  })
+  const before = await state()
+  expect(before[0]).toBe('box')
+  await page.locator('#layer_moreopts').click()
+  await page.locator('#se-cmenu-layers-more #se-merge-down').click()
+  expect(await state()).toEqual(before)
+})

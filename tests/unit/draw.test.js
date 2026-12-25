@@ -507,7 +507,7 @@ describe('draw.Drawing', function () {
     cleanupSVG(svg)
   })
 
-  it('Test mergeLayer()', function () {
+  it.each([false, true])('mergeLayer merges into the layer below (intervening defs: %s)', function (withDefs) {
     const mockHrService = {
       startBatchCommand () { /* empty fn */ },
       endBatchCommand () { /* empty fn */ },
@@ -518,6 +518,7 @@ describe('draw.Drawing', function () {
 
     const drawing = new draw.Drawing(svg)
     const layers = setupSVGWith3Layers(svg)
+    if (withDefs) layers[2].before(document.createElementNS(NS.SVG, 'defs'))
     const elementCount = createSomeElementsInGroup(layers[2]) + 1 // +1 for title element
     assert.equal(layers[1].childElementCount, 1)
     assert.equal(layers[2].childElementCount, elementCount)
@@ -530,7 +531,7 @@ describe('draw.Drawing', function () {
     drawing.mergeLayer(mockHrService)
 
     assert.equal(drawing.getNumLayers(), 2)
-    assert.equal(svg.childElementCount, 2)
+    assert.equal(svg.childElementCount, withDefs ? 3 : 2)
     assert.equal(drawing.getCurrentLayer(), layers[1])
     assert.equal(layers[1].childElementCount, elementCount)
 
@@ -544,7 +545,7 @@ describe('draw.Drawing', function () {
     cleanupSVG(svg)
   })
 
-  it('Test mergeLayer() when no previous layer to merge', function () {
+  it.each([false, true])('mergeLayer leaves the bottom layer alone (preceding defs: %s)', function (withDefs) {
     const mockHrService = {
       startBatchCommand () { /* empty fn */ },
       endBatchCommand () { /* empty fn */ },
@@ -555,6 +556,7 @@ describe('draw.Drawing', function () {
 
     const drawing = new draw.Drawing(svg)
     const layers = setupSVGWith3Layers(svg)
+    if (withDefs) svg.prepend(document.createElementNS(NS.SVG, 'defs'))
     drawing.identifyLayers()
     drawing.setCurrentLayer(LAYER1)
     assert.equal(drawing.getCurrentLayer(), layers[0])
@@ -562,7 +564,7 @@ describe('draw.Drawing', function () {
     drawing.mergeLayer(mockHrService)
 
     assert.equal(drawing.getNumLayers(), 3)
-    assert.equal(svg.childElementCount, 3)
+    assert.equal(svg.childElementCount, withDefs ? 4 : 3)
     assert.equal(drawing.getCurrentLayer(), layers[0])
     assert.equal(layers[0].childElementCount, 1)
     assert.equal(layers[1].childElementCount, 1)
